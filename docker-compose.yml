@@ -1,0 +1,42 @@
+version: '2'
+services:
+  mariadb:
+    image: bitnami/mariadb:latest
+    environment:
+      - MARIADB_USER=yau
+      - MARIADB_PASSWORD=111
+      - MARIADB_DATABASE=shopping
+      - MARIADB_ROOT_PASSWORD=root
+    volumes:
+      - 'mariadb_data:/bitnami/mariadb'
+    networks:
+      - app-tier
+
+  laravel:
+    image: bitnami/laravel:latest
+    user: root
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - '8080:8000'
+    environment:
+      - DB_HOST=mariadb
+      - DB_PORT=3306
+      - DB_USERNAME=yau
+      - DB_PASSWORD=111
+      - DB_DATABASE=shopping
+      # Skip default artisan serve if we want to run something else, but bitnami/laravel ENTRYPOINT usually handles setup
+      # We can try to rely on its default behavior first which IS artisan serve, but encapsulated.
+    volumes:
+      - '.:/app'
+    depends_on:
+      - mariadb
+    networks:
+      - app-tier
+
+volumes:
+  mariadb_data:
+    driver: local
+
+networks:
+  app-tier:
+    driver: bridge
